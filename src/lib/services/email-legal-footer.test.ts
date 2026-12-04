@@ -167,5 +167,5 @@ test("EMAIL_SENDER_CARD adds the sender's contact card above the footer", () => 
   assert.match(result.htmlBody, /<strong>Ryan Cullen<\/strong>/);
   assert.match(result.htmlBody, /mailto:rcullen@rpgequipment\.com/);
   assert.match(result.htmlBody, /href="https:\/\/rpgequipment\.com"/);
-  assert.match(result.textBody, /Ryan Cullen\n.*RPG Equipment\n\(413\) 478-2525/s);
+  assert.match(result.textBody, /Ryan Cullen\nRPG Equipment\n\(413\) 478-2525/);
 });
