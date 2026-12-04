@@ -141,7 +141,7 @@ test("an install with a logo puts it at the top of the HTML part only", () => {
 
   assert.ok(
     result.htmlBody.startsWith(
-      '<p style="margin:0 0 24px;"><img src="https://sign.acme.com/api/brand/logo?v=0123456789abcdef" alt="Acme &quot;Signing&quot; &amp; Co"',
+      '<p style="margin:0 0 28px;"><img src="https://sign.acme.com/api/brand/logo?v=0123456789abcdef" alt="Acme &quot;Signing&quot; &amp; Co"',
     ),
   );
   assert.ok(result.htmlBody.includes("<p>Hello</p>"));
@@ -156,4 +156,16 @@ test("without the site's address there is nowhere to fetch a logo from", () => {
   );
 
   assert.doesNotMatch(result.htmlBody, /<img/);
+});
+
+test("EMAIL_SENDER_CARD adds the sender's contact card above the footer", () => {
+  const result = withUserEmailLegalFooter(
+    { htmlBody: "<p>Hi</p>", textBody: "Hi" },
+    { ...HOSTED_BRANDING, hosted: false, organizationName: "RPG Equipment", supportAddress: null, termsUrl: null, privacyUrl: null, contactUrl: null },
+    { EMAIL_SENDER_CARD: "Ryan Cullen\\nRPG Equipment\\n(413) 478-2525\\nrcullen@rpgequipment.com\\nrpgequipment.com" } as never,
+  );
+  assert.match(result.htmlBody, /<strong>Ryan Cullen<\/strong>/);
+  assert.match(result.htmlBody, /mailto:rcullen@rpgequipment\.com/);
+  assert.match(result.htmlBody, /href="https:\/\/rpgequipment\.com"/);
+  assert.match(result.textBody, /Ryan Cullen\n.*RPG Equipment\n\(413\) 478-2525/s);
 });
