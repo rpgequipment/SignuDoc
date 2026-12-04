@@ -56,11 +56,43 @@ function buildLogoHeader(branding: Branding, env: EnvSource): string {
   const source = new URL(branding.logoUrl, appUrl).toString();
 
   return [
-    '<p style="margin:0 0 24px;">',
-    `<img src="${escapeHtml(source)}" alt="${escapeHtml(branding.productName)}" height="40" `,
-    'style="display:block;height:40px;width:auto;max-width:240px;border:0;" />',
+    '<p style="margin:0 0 28px;">',
+    `<img src="${escapeHtml(source)}" alt="${escapeHtml(branding.productName)}" width="260" `,
+    'style="display:block;width:260px;max-width:100%;height:auto;border:0;" />',
     "</p>",
   ].join("");
+}
+
+/**
+ * The sender's contact card, from EMAIL_SENDER_CARD: one line per row, the
+ * first line bold (usually a name). Signers see who is asking them to sign
+ * and how to reach them. Empty when the setting is not set.
+ */
+export function buildSenderCard(env: EnvSource = process.env): EmailBodyContent | null {
+  const raw = (env as Record<string, string | undefined>).EMAIL_SENDER_CARD ?? "";
+  const lines = raw
+    .split(/\\n|\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (lines.length === 0) {
+    return null;
+  }
+
+  const htmlRows = lines.map((line, index) => {
+    const safe = escapeHtml(line);
+    const linked = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(line)
+      ? `<a href="mailto:${safe}" style="color:#1f3a8a;">${safe}</a>`
+      : /^(https?:\/\/)?(www\.)?[a-z0-9-]+\.[a-z]{2,}(\/\S*)?$/i.test(line)
+        ? `<a href="${line.startsWith("http") ? safe : `https://${safe}`}" style="color:#1f3a8a;">${safe}</a>`
+        : safe;
+    return index === 0 ? `<strong>${linked}</strong>` : linked;
+  });
+
+  return {
+    htmlBody: `<p style="margin:24px 0 0;line-height:1.5;">${htmlRows.join("<br />")}</p>`,
+    textBody: `\n\n${lines.join("\n")}`,
+  };
 }
 
 /**
@@ -77,6 +109,13 @@ export function withUserEmailLegalFooter(
 ): EmailBodyContent {
   const links = buildFooterLinks(branding, env);
   const logoHeader = buildLogoHeader(branding, env);
+  const senderCard = buildSenderCard(env);
+  const body: EmailBodyContent = senderCard
+    ? {
+        htmlBody: `${input.htmlBody}${senderCard.htmlBody}`,
+        textBody: `${input.textBody}${senderCard.textBody}`,
+      }
+    : input;
   const textLines: string[] = [];
   const htmlLines: string[] = [];
 
@@ -103,8 +142,8 @@ export function withUserEmailLegalFooter(
 
   if (htmlLines.length === 0) {
     return logoHeader
-      ? { htmlBody: `${logoHeader}${input.htmlBody}`, textBody: input.textBody }
-      : input;
+      ? { htmlBody: `${logoHeader}${body.htmlBody}`, textBody: body.textBody }
+      : body;
   }
 
   const htmlFooter = [
@@ -113,9 +152,9 @@ export function withUserEmailLegalFooter(
   ].join("");
 
   return {
-    htmlBody: `${logoHeader}${input.htmlBody}${htmlFooter}`,
+    htmlBody: `${logoHeader}${body.htmlBody}${htmlFooter}`,
     // Each entry starts with an empty line; one more newline puts that
     // empty line between the message and the footer.
-    textBody: `${input.textBody}\n${textLines.join("\n")}`,
+    textBody: `${body.textBody}\n${textLines.join("\n")}`,
   };
 }
